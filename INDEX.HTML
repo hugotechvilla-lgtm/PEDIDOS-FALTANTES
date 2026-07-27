@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: #f0f2f5;
+      margin: 0;
+      padding: 15px;
+      color: #333;
+    }
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    h2 {
+      text-align: center;
+      color: #1a252f;
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 22px;
+    }
+    .section {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid #e9ecef;
+    }
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      color: #495057;
+      display: block;
+      margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+    .btn-main {
+      width: 100%;
+      background-color: #2980b9;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-main:hover {
+      background-color: #1c5980;
+    }
+    
+    /* ZONA DE BOTONES DE FILTRO POR PROVEEDOR */
+    .filter-container {
+      background: #eef2f7;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #dce4ec;
+    }
+    .filter-container label {
+      color: #2c3e50;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .filter-buttons-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-filter {
+      background-color: #ffffff;
+      color: #2c3e50;
+      border: 1px solid #bdc3c7;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-filter:hover {
+      background-color: #e2e8f0;
+    }
+    .btn-filter.active {
+      background-color: #2c3e50;
+      color: #ffffff;
+      border-color: #2c3e50;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th {
+      background-color: #2c3e50;
+      color: white;
+      padding: 10px;
+      text-align: left;
+      font-size: 13px;
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid #dee2e6;
+      font-size: 13px;
+    }
+    .btn-llego {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .btn-llego:hover {
+      background-color: #1e8449;
+    }
+    .empty-msg {
+      text-align: center;
+      padding: 15px;
+      color: #6c757d;
+      font-style: italic;
+    }
+
+    /* ESTILOS DEL MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    .modal-content h3 {
+      margin-top: 0;
+      color: #2c3e50;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .btn-confirm {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      flex: 1;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      flex: 1;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>📦 Registrar Faltante / Pedido</h2>
+    
+    <div class="section">
+      <label for="inputProveedor">Proveedor:</label>
+      <input type="text" id="inputProveedor" placeholder="Escribe el proveedor...">
+
+      <label for="inputProducto">Producto / Referencia:</label>
+      <input type="text" id="inputProducto" placeholder="Ej: iPhone 15, Note 15, etc.">
+
+      <button class="btn-main" id="btnAgregar" onclick="agregarPedido()">➕ Agregar a Pedidos</button>
+    </div>
+
+    <h2>📋 Pedidos Pendientes</h2>
+
+    <!-- CONTENEDOR DE BOTONES DE FILTRO POR PROVEEDOR -->
+    <div class="filter-container">
+      <label>🔍 Filtrar por Proveedor:</label>
+      <div class="filter-buttons-wrapper" id="contenedorBotonesFiltro">
+        <!-- Los botones se generan dinámicamente aquí -->
+      </div>
+    </div>
+    
+    <table id="tablaPedidos">
+      <thead>
+        <tr>
+          <th>Proveedor</th>
+          <th>Producto</th>
+          <th style="text-align: center;">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpoTabla">
+        <tr>
+          <td colspan="3" class="empty-msg">Cargando pedidos...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- VENTANA EMERGENTE PARA REGISTRAR LLEGADA -->
+  <div class="modal-overlay" id="modalLlegada">
+    <div class="modal-content">
+      <h3>📦 Confirmar Entrada</h3>
+      <p id="modalInfoProducto" style="font-weight: bold; color: #2980b9; margin-bottom: 15px;"></p>
+
+      <label for="modalCantidad">Cantidad que llegó:</label>
+      <input type="number" id="modalCantidad" value="1" min="1">
+
+      <label for="modalObservacion">Observaciones (Opcional):</label>
+      <textarea id="modalObservacion" rows="2" placeholder="Ej: Llegó incompleto, empacado en caja redonda..."></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-confirm" id="btnConfirmarModal" onclick="confirmarLlegada()">Guardar</button>
+        <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var listaCompletaPedidos = [];
+    var itemSeleccionado = null;
+    var proveedorFiltroActivo = "TODOS";
+
+    window.onload = function() {
+      cargarPedidos();
+    };
+
+    function cargarPedidos() {
+      google.script.run
+        .withSuccessHandler(function(lista) {
+          listaCompletaPedidos = lista || [];
+          actualizarBotonesFiltro();
+          aplicarFiltro();
+        })
+        .withFailureHandler(function(err) {
+          alert("Error al cargar pedidos: " + err);
+        })
+        .obtenerPedidos();
+    }
+
+    function actualizarBotonesFiltro() {
+      var contenedor = document.getElementById("contenedorBotonesFiltro");
+      contenedor.innerHTML = "";
+
+      // 1. Obtener lista de proveedores únicos
+      var proveedoresUnicos = [];
+      listaCompletaPedidos.forEach(function(item) {
+        if (item.proveedor && proveedoresUnicos.indexOf(item.proveedor) === -1) {
+          proveedoresUnicos.push(item.proveedor);
+        }
+      });
+      proveedoresUnicos.sort();
+
+      // 2. Si el proveedor activo ya no existe en los datos, volvemos a TODOS
+      if (proveedorFiltroActivo !== "TODOS" && proveedoresUnicos.indexOf(proveedorFiltroActivo) === -1) {
+        proveedorFiltroActivo = "TODOS";
+      }
+
+      // 3. Crear el botón "TODOS"
+      var btnTodos = document.createElement("button");
+      btnTodos.className = "btn-filter" + (proveedorFiltroActivo === "TODOS" ? " active" : "");
+      btnTodos.textContent = "Ver Todos";
+      btnTodos.onclick = function() {
+        seleccionarFiltro("TODOS");
+      };
+      contenedor.appendChild(btnTodos);
+
+      // 4. Crear un botón por cada Proveedor
+      proveedoresUnicos.forEach(function(prov) {
+        var btn = document.createElement("button");
+        btn.className = "btn-filter" + (proveedorFiltroActivo === prov ? " active" : "");
+        btn.textContent = prov;
+        btn.onclick = function() {
+          seleccionarFiltro(prov);
+        };
+        contenedor.appendChild(btn);
+      });
+    }
+
+    function seleccionarFiltro(nombreProveedor) {
+      proveedorFiltroActivo = nombreProveedor;
+      
+      // Actualizar la clase 'active' de los botones visualmente
+      var botones = document.querySelectorAll(".btn-filter");
+      botones.forEach(function(btn) {
+        if ((nombreProveedor === "TODOS" && btn.textContent === "Ver Todos") || btn.textContent === nombreProveedor) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+
+      aplicarFiltro();
+    }
+
+    function aplicarFiltro() {
+      if (proveedorFiltroActivo === "TODOS") {
+        renderizarTabla(listaCompletaPedidos);
+      } else {
+        var filtrados = listaCompletaPedidos.filter(function(item) {
+          return item.proveedor === proveedorFiltroActivo;
+        });
+        renderizarTabla(filtrados);
+      }
+    }
+
+    function renderizarTabla(lista) {
+      var tbody = document.getElementById("cuerpoTabla");
+      tbody.innerHTML = "";
+
+      if (!lista || lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">No hay pedidos pendientes para mostrar. 🎉</td></tr>';
+        return;
+      }
+
+      lista.forEach(function(item) {
+        var tr = document.createElement("tr");
+
+        var tdProveedor = document.createElement("td");
+        tdProveedor.textContent = item.proveedor;
+
+        var tdProducto = document.createElement("td");
+        tdProducto.textContent = item.producto;
+
+        var tdAccion = document.createElement("td");
+        tdAccion.style.textAlign = "center";
+
+        var btn = document.createElement("button");
+        btn.className = "btn-llego";
+        btn.textContent = "Llegó";
+        btn.onclick = function() {
+          abrirModal(item);
+        };
+
+        tdAccion.appendChild(btn);
+        tr.appendChild(tdProveedor);
+        tr.appendChild(tdProducto);
+        tr.appendChild(tdAccion);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function agregarPedido() {
+      var prov = document.getElementById("inputProveedor").value.trim();
+      var prod = document.getElementById("inputProducto").value.trim();
+      var btn = document.getElementById("btnAgregar");
+
+      if (!prov || !prod) {
+        alert("Por favor completa el proveedor y el producto.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      google.script.run
+        .withSuccessHandler(function(resultado) {
+          alert(resultado.mensaje);
+          btn.disabled = false;
+          btn.textContent = "➕ Agregar a Pedidos";
+
+          if (resultado.status === "OK") {
+            document.getElementById("inputProveedor").value = "";
+            document.getElementById("inputProducto").value = "";
+            cargarPedidos();
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert("Error al agregar: " + err);
+          btn.disabled = false;
+          btn.textContent = "➕ Agregar a Pedidos";
+        })
+        .guardarNuevoPedido(prov, prod);
+    }
+
+    function abrirModal(item) {
+      itemSeleccionado = item;
+      document.getElementById("modalInfoProducto").textContent = item.proveedor + " - " + item.producto;
+      document.getElementById("modalCantidad").value = "1";
+      document.getElementById("modalObservacion").value = "";
+      document.getElementById("modalLlegada").style.display = "flex";
+    }
+
+    function cerrarModal() {
+      document.getElementById("modalLlegada").style.display = "none";
+      itemSeleccionado = null;
+    }
+
+    function confirmarLlegada() {
+      if (!itemSeleccionado) return;
+
+      var cant = document.getElementById("modalCantidad").value;
+      var obs = document.getElementById("modalObservacion").value.trim();
+      var btn = document.getElementById("btnConfirmarModal");
+
+      if (!cant || cant <= 0) {
+        alert("Por favor ingresa una cantidad válida.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      itemSeleccionado.cantidad = cant;
+      itemSeleccionado.observacion = obs;
+
+      google.script.run
+        .withSuccessHandler(function() {
+          btn.disabled = false;
+          btn.textContent = "Guardar";
+          cerrarModal();
+          cargarPedidos();
+        })
+        .withFailureHandler(function(err) {
+          alert("Error al registrar llegada: " + err);
+          btn.disabled = false;
+          btn.textContent = "Guardar";
+        })
+        .marcarComoLlegado(itemSeleccionado);
+    }
+  </script>
+
+</body>
+</html>
