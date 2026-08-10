@@ -1,145 +1,154 @@
-// Nombre exacto de las pestañas en tu Google Sheets
-var NOMBRE_HOJA_PEDIDOS = "Pedidos";
-var NOMBRE_HOJA_HISTORIAL = "Historial"; // Donde se mueven los pedidos que ya llegaron
+const HOJA_PEDIDOS = "PEDIDOS";     // Nombre de la hoja de pedidos
+const HOJA_HISTORIAL = "HISTORIAL"; // Nombre de la hoja de historial
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-      .setTitle('Control de Pedidos y Faltantes')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
+    .setTitle('Gestión de Pedidos - Bodega')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 /**
- * Obtiene la lista de pedidos pendientes desde la hoja
- *//*  */
-function obtenerPedidos() {
-  try {
-    var sheet = obtenerOHacerHoja(NOMBRE_HOJA_PEDIDOS);
-    var datos = sheet.getDataRange().getValues();
-    var pedidos = [];
-
-    // Empezamos en i = 1 para saltar los encabezados (Fila 1)
-    for (var i = 1; i < datos.length; i++) {
-      var prov = datos[i][0]; // Columna A: Proveedor
-      var prod = datos[i][1]; // Columna B: Producto
-
-      if (prov && prod) {
-        pedidos.push({
-          fila: i + 1, // Guardamos la fila real para referencia
-          proveedor: prov.toString().trim(),
-          producto: prod.toString().trim()
-        });
-      }
-    }
-
-    return pedidos;
-
-  } catch (error) {
-    throw new Error("Error al leer los pedidos: " + error.toString());
-  }
-}
-
-/**
- * Guarda un nuevo pedido validando la combinación exacta de PROVEEDOR + PRODUCTO
+ * 1. Lee los faltantes activos
  */
-function guardarNuevoPedido(proveedor, producto) {
+function obtenerPendientes() {
   try {
-    var sheet = obtenerOHacerHoja(NOMBRE_HOJA_PEDIDOS);
-    var datos = sheet.getDataRange().getValues();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hoja = ss.getSheetByName(HOJA_PEDIDOS) || ss.getSheets()[0];
+    const datos = hoja.getDataRange().getValues();
     
-    var provNuevo = proveedor.toString().trim().toLowerCase();
-    var prodNuevo = producto.toString().trim().toLowerCase();
-
-    // 1. Validar duplicado por combinación (Proveedor + Producto)
-    for (var i = 1; i < datos.length; i++) {
-      var provExistente = datos[i][0] ? datos[i][0].toString().trim().toLowerCase() : "";
-      var prodExistente = datos[i][1] ? datos[i][1].toString().trim().toLowerCase() : "";
-
-      if (provExistente === provNuevo && prodExistente === prodNuevo) {
-        return {
-          status: "DUPLICADO",
-          mensaje: "⚠️ El artículo \"" + producto + "\" ya está registrado para el proveedor \"" + proveedor + "\"."
-        };
-      }
-    }
-
-    // 2. Registrar en la hoja si es nuevo
-    var fechaActual = new Date();
-    sheet.appendRow([proveedor.toString().trim(), producto.toString().trim(), fechaActual]);
-
-    return {
-      status: "OK",
-      mensaje: "✅ Pedido guardado exitosamente."
-    };
-
-  } catch (error) {
-    return {
-      status: "ERROR",
-      mensaje: "Error en el servidor: " + error.toString()
-    };
-  }
-}
-
-/**
- * Registra cuando un producto llega, lo pasa al Historial y lo remueve de Pendientes
- */
-function marcarComoLlegado(itemData) {
-  try {
-    var sheetPedidos = obtenerOHacerHoja(NOMBRE_HOJA_PEDIDOS);
-    var sheetHistorial = obtenerOHacerHoja(NOMBRE_HOJA_HISTORIAL);
-    var datos = sheetPedidos.getDataRange().getValues();
-
-    var provBuscar = itemData.proveedor.toString().trim().toLowerCase();
-    var prodBuscar = itemData.producto.toString().trim().toLowerCase();
-    var cantidad = itemData.cantidad || 1;
-    var observacion = itemData.observacion || "";
-    var fechaLlegada = new Date();
-
-    // Buscar la fila exacta del elemento que llegó
-    for (var i = 1; i < datos.length; i++) {
-      var provFila = datos[i][0] ? datos[i][0].toString().trim().toLowerCase() : "";
-      var prodFila = datos[i][1] ? datos[i][1].toString().trim().toLowerCase() : "";
-
-      if (provFila === provBuscar && prodFila === prodBuscar) {
+    let pendientes = [];
+    if (datos.length > 1) {
+      for (let i = 1; i < datos.length; i++) {
+        const proveedor = String(datos[i][0] || "").trim();
+        const producto = String(datos[i][1] || "").trim();
+        const estado = String(datos[i][2] || "").trim();
         
-        // 1. Guardar en la pestaña Historial [Proveedor, Producto, Cantidad, Observación, Fecha Llegada]
-        sheetHistorial.appendRow([
-          itemData.proveedor,
-          itemData.producto,
-          cantidad,
-          observacion,
-          fechaLlegada
-        ]);
-
-        // 2. Eliminar la fila de la lista de Pedidos Pendientes
-        sheetPedidos.deleteRow(i + 1);
-
-        return { status: "OK", mensaje: "Entrada registrada correctamente." };
+        if (proveedor !== "" || producto !== "") {
+          pendientes.push({
+            numFila: i + 1,
+            proveedor: proveedor,
+            producto: producto,
+            estado: estado
+          });
+        }
       }
     }
-
-    return { status: "NOT_FOUND", mensaje: "No se encontró el elemento a actualizar." };
-
+    return { exito: true, datos: pendientes };
   } catch (error) {
-    throw new Error("Error al marcar como llegado: " + error.toString());
+    return { exito: false, mensaje: error.toString() };
   }
 }
 
 /**
- * Función de apoyo para obtener una hoja o crearla si no existe
+ * 2. Lee los registros cargados en la hoja HISTORIAL
  */
-function obtenerOHacerHoja(nombreHoja) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(nombreHoja);
-  
-  if (!sheet) {
-    sheet = ss.insertSheet(nombreHoja);
-    if (nombreHoja === NOMBRE_HOJA_PEDIDOS) {
-      sheet.appendRow(["Proveedor", "Producto / Referencia", "Fecha Registro"]);
-    } else if (nombreHoja === NOMBRE_HOJA_HISTORIAL) {
-      sheet.appendRow(["Proveedor", "Producto / Referencia", "Cantidad", "Observaciones", "Fecha Llegada"]);
+function obtenerHistorial() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hoja = ss.getSheetByName(HOJA_HISTORIAL);
+    
+    if (!hoja) {
+      return { exito: true, datos: [] };
     }
+    
+    const datos = hoja.getDataRange().getValues();
+    let historial = [];
+    
+    if (datos.length > 1) {
+      // Recorremos de la última fila a la primera para mostrar lo más reciente arriba
+      for (let i = datos.length - 1; i >= 1; i--) {
+        const proveedor = String(datos[i][0] || "").trim();
+        const producto = String(datos[i][1] || "").trim();
+        const cantidad = String(datos[i][2] || "").trim();
+        const fecha = String(datos[i][3] || "").trim();
+        const observacion = String(datos[i][4] || "").trim();
+        
+        if (proveedor !== "" || producto !== "") {
+          historial.push({
+            proveedor: proveedor,
+            producto: producto,
+            cantidad: cantidad,
+            fecha: fecha,
+            observacion: observacion
+          });
+        }
+      }
+    }
+    return { exito: true, datos: historial };
+  } catch (error) {
+    return { exito: false, mensaje: error.toString() };
   }
-  
-  return sheet;
+}
+
+/**
+ * 3. Agrega nuevo pedido con la columna C vacía y la fecha de ingreso en la Columna D
+ */
+function agregarPedidoPendiente(datosPedido) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hoja = ss.getSheetByName(HOJA_PEDIDOS) || ss.getSheets()[0];
+    const fechaActual = new Date().toLocaleString();
+
+    hoja.appendRow([
+      datosPedido.proveedor, // Columna A: proveedor
+      datosPedido.producto,  // Columna B: producto
+      "",                   // Columna C: estado
+      fechaActual           // Columna D: fecha
+    ]);
+
+    return { exito: true };
+  } catch (error) {
+    return { exito: false, mensaje: error.toString() };
+  }
+}
+
+/**
+ * 4. Cambia la columna C a "Pedido" en la hoja PEDIDOS
+ */
+function cambiarEstadoAPedido(numFila) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hoja = ss.getSheetByName(HOJA_PEDIDOS) || ss.getSheets()[0];
+    
+    hoja.getRange(numFila, 3).setValue("Pedido");
+
+    return { exito: true };
+  } catch (error) {
+    return { exito: false, mensaje: error.toString() };
+  }
+}
+
+/**
+ * 5. Guarda en HISTORIAL y elimina de PEDIDOS
+ */
+function marcarComoLlegado(datosLlegada) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hojaPedidos = ss.getSheetByName(HOJA_PEDIDOS) || ss.getSheets()[0];
+    let hojaHistorial = ss.getSheetByName(HOJA_HISTORIAL);
+
+    if (!hojaHistorial) {
+      hojaHistorial = ss.insertSheet(HOJA_HISTORIAL);
+      hojaHistorial.appendRow(["PROVEEDOR", "PRODUCTO", "CANTIDAD", "FECHA", "OBSERVACION"]);
+    }
+
+    const proveedor = hojaPedidos.getRange(datosLlegada.numFila, 1).getValue();
+    const producto = hojaPedidos.getRange(datosLlegada.numFila, 2).getValue();
+    const fechaLlegada = new Date().toLocaleString();
+
+    hojaHistorial.appendRow([
+      proveedor,                      // Columna A: PROVEEDOR
+      producto,                       // Columna B: PRODUCTO
+      datosLlegada.cantidad || 1,     // Columna C: CANTIDAD
+      fechaLlegada,                   // Columna D: FECHA
+      datosLlegada.observacion || ""  // Columna E: OBSERVACION
+    ]);
+
+    hojaPedidos.deleteRow(datosLlegada.numFila);
+
+    return { exito: true };
+  } catch (error) {
+    return { exito: false, mensaje: error.toString() };
+  }
 }
